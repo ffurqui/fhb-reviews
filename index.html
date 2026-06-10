@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FHB — Google Reviews</title>
+<style>
+  :root {
+    --red:#C0392B; --gold:#D4A017; --bg:#111214;
+    --surface:#1A1C20; --surface2:#21242A; --border:#2A2D33;
+    --text:#E8E8E6; --muted:#7A7D84;
+    --green:#27AE60; --yellow:#F39C12;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Calibri','Segoe UI',sans-serif;font-size:15px;line-height:1.5;}
+
+  header{background:var(--surface);border-bottom:2px solid var(--red);padding:16px 28px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:100;}
+  .logo{background:var(--red);color:#fff;font-weight:800;font-size:12px;padding:7px 10px;border-radius:4px;letter-spacing:1.5px;flex-shrink:0;}
+  header h1{font-size:17px;font-weight:600;}
+  header .sub{font-size:11px;color:var(--muted);margin-top:1px;}
+  .hstats{margin-left:auto;display:flex;gap:28px;flex-shrink:0;}
+  .hstat .val{font-size:21px;font-weight:700;color:var(--gold);line-height:1;text-align:right;}
+  .hstat .lbl{font-size:10px;color:var(--muted);letter-spacing:0.5px;text-transform:uppercase;text-align:right;}
+
+  .update-bar{background:#0D1117;border-bottom:1px solid var(--border);padding:7px 28px;display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);}
+  .update-dot{width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0;animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+  .selector-bar{padding:14px 28px;background:var(--surface2);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;}
+  .selector-bar label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.6px;white-space:nowrap;flex-shrink:0;}
+  .store-select{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:9px 32px 9px 14px;border-radius:6px;font-size:14px;font-family:inherit;font-weight:600;outline:none;cursor:pointer;transition:border-color .2s;width:100%;max-width:440px;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%237A7D84' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;}
+  .store-select:focus{border-color:var(--red);}
+  .store-select option{background:#1A1C20;font-weight:400;}
+  .sel-info{font-size:12px;color:var(--muted);margin-left:auto;white-space:nowrap;}
+
+  .content{padding:20px 28px;max-width:1200px;margin:0 auto;}
+
+  /* LOADING */
+  .loading{text-align:center;padding:60px;color:var(--muted);}
+  .spinner{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--red);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* ALL GRID */
+  .all-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;}
+  .store-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+  .card-top{padding:14px 16px 10px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:10px;cursor:pointer;}
+  .card-top:hover .sname{color:var(--gold);}
+  .sname{font-size:15px;font-weight:700;transition:color .2s;}
+  .sloc{font-size:11px;color:var(--muted);margin-top:2px;}
+  .tier-badge{display:inline-block;font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:2px 6px;border-radius:3px;margin-top:5px;}
+  .tier-High{background:rgba(192,57,43,0.2);color:var(--red);border:1px solid rgba(192,57,43,0.3);}
+  .tier-Medium{background:rgba(212,160,23,0.15);color:var(--gold);border:1px solid rgba(212,160,23,0.3);}
+  .tier-Low{background:rgba(138,141,148,0.15);color:var(--muted);border:1px solid rgba(138,141,148,0.25);}
+  .rating-block{text-align:right;flex-shrink:0;}
+  .rnum{font-size:24px;font-weight:800;line-height:1;}
+  .rstars{font-size:11px;margin-top:1px;letter-spacing:-1px;}
+  .rcount{font-size:10px;color:var(--muted);margin-top:2px;}
+  .bar-wrap{padding:5px 16px 2px;}
+  .bar-track{height:3px;background:var(--border);border-radius:2px;overflow:hidden;}
+  .bar-fill{height:100%;border-radius:2px;}
+  .revs-in-card{padding:4px 16px 12px;}
+  .rev-item{padding:9px 0;border-top:1px solid var(--border);font-size:13px;}
+  .rev-item:first-child{border-top:none;}
+  .rev-meta{display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap;}
+  .rev-date{font-size:10px;font-weight:700;letter-spacing:0.3px;padding:2px 7px;border-radius:10px;white-space:nowrap;}
+  .date-nova{background:rgba(192,57,43,0.2);color:#E57373;border:1px solid rgba(192,57,43,0.3);}
+  .date-recent{background:rgba(212,160,23,0.15);color:var(--gold);border:1px solid rgba(212,160,23,0.3);}
+  .date-old{background:rgba(138,141,148,0.1);color:var(--muted);border:1px solid rgba(138,141,148,0.2);}
+  .rev-sent{font-size:10px;font-weight:600;letter-spacing:0.3px;margin-left:auto;}
+  .sent-pos{color:var(--green);}
+  .sent-neg{color:#E57373;}
+  .sent-neu{color:var(--muted);}
+  .rev-text{color:#C3C3C0;line-height:1.55;}
+
+  /* SINGLE VIEW */
+  .single-wrap{max-width:780px;}
+  .single-header{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px 24px;margin-bottom:20px;display:flex;align-items:flex-start;gap:24px;}
+  .single-title{font-size:22px;font-weight:800;}
+  .single-loc{font-size:13px;color:var(--muted);margin-top:3px;}
+  .single-r{margin-left:auto;text-align:right;flex-shrink:0;}
+  .single-r .big{font-size:42px;font-weight:800;line-height:1;}
+  .single-r .stars{font-size:18px;margin-top:2px;letter-spacing:-1px;}
+  .single-r .count{font-size:12px;color:var(--muted);margin-top:3px;}
+  .sbar-track{height:5px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:10px;}
+  .sbar-fill{height:100%;border-radius:3px;}
+  .revs-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;}
+  .single-rev{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin-bottom:10px;}
+  .single-rev-meta{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;}
+  .single-rev-text{font-size:14px;color:#CECEC9;line-height:1.65;}
+
+  @media(max-width:640px){
+    header{padding:12px 16px;} .hstats{display:none;}
+    .selector-bar{padding:10px 16px;} .content{padding:14px;}
+    .all-grid{grid-template-columns:1fr;}
+    .single-header{flex-direction:column;gap:10px;} .single-r{margin-left:0;text-align:left;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">FHB</div>
+  <div>
+    <h1>Google Reviews — Rede</h1>
+    <div class="sub">Firehouse Subs Brasil · São Paulo Metro · 15 unidades</div>
+  </div>
+  <div class="hstats">
+    <div class="hstat"><div class="val" id="hdr-avg">—</div><div class="lbl">Média Rede</div></div>
+    <div class="hstat"><div class="val" id="hdr-total">—</div><div class="lbl">Avaliações</div></div>
+    <div class="hstat"><div class="val" id="hdr-comments">—</div><div class="lbl">Comentários</div></div>
+  </div>
+</header>
+
+<div class="update-bar">
+  <span class="update-dot"></span>
+  <span>Última atualização: <strong id="updated-at">carregando...</strong> · Atualiza automaticamente todo dia às 05h BRT</span>
+</div>
+
+<div class="selector-bar">
+  <label>Restaurante</label>
+  <select class="store-select" id="store-select" onchange="render()">
+    <option value="all">Todos os restaurantes</option>
+  </select>
+  <div class="sel-info" id="sel-info"></div>
+</div>
+
+<div class="content" id="content">
+  <div class="loading"><div class="spinner"></div>Carregando reviews...</div>
+</div>
+
+<script>
+let STORES = [];
+
+// ── Utilities ──────────────────────────────────────────────────────────────
+
+function ratingColor(r){
+  if(r>=4.5)return'#27AE60'; if(r>=4.0)return'#F39C12';
+  if(r>=3.5)return'#E67E22'; return'#C0392B';
+}
+
+function starsCircles(n){
+  return Array.from({length:5},(_,i)=>`<span style="color:${i<n?'#D4A017':'#3A3D44'};font-size:12px">★</span>`).join('');
+}
+
+function starsHtml(r,size){
+  const full=Math.floor(r),half=(r-full)>=0.5?1:0,empty=5-full-half,c=ratingColor(r);
+  return`<span style="color:${c};font-size:${size||11}px;letter-spacing:-1px">${'★'.repeat(full)}${half?'½':''}${'☆'.repeat(empty)}</span>`;
+}
+
+function dateClass(d){
+  if(!d)return'date-old';
+  const n=d.toLowerCase().replace('editado ','');
+  if(n.includes('hora')||n.includes('dia')||n.includes('semana'))return'date-recent';
+  const m=n.match(/^(\d+)\s*m[eê]s/);
+  if(m&&+m[1]<=4)return'date-recent';
+  if(n.startsWith('um mês')||n.startsWith('um mes'))return'date-recent';
+  return'date-old';
+}
+
+function sentLabel(s){
+  if(s==='pos')return'<span class="rev-sent sent-pos">▲ Positivo</span>';
+  if(s==='neg')return'<span class="rev-sent sent-neg">▼ Negativo</span>';
+  return'<span class="rev-sent sent-neu">— Neutro</span>';
+}
+
+// Reviews already sorted by timestamp from Python script (newest first).
+// For stores fetched via API, we use timestamp. Fallback for legacy date strings:
+function dateToNum(d){
+  if(!d)return 9999;
+  const s=d.toLowerCase().replace('editado ','');
+  if(s.includes('hora'))return 0.1;
+  if(s.startsWith('um dia')||s.startsWith('1 dia'))return 1;
+  const dd=s.match(/^(\d+)\s*dia/); if(dd)return+dd[1];
+  if(s.includes('uma semana'))return 7;
+  const dw=s.match(/^(\d+)\s*semana/); if(dw)return+dw[1]*7;
+  if(s.includes('um mês')||s.includes('um mes'))return 30;
+  const dm=s.match(/^(\d+)\s*m[eê]s/); if(dm)return+dm[1]*30;
+  if(s.includes('um ano'))return 365;
+  const dy=s.match(/^(\d+)\s*ano/); if(dy)return+dy[1]*365;
+  return 9999;
+}
+
+function sortedReviews(revs){
+  // If reviews have Unix timestamps, use them. Otherwise fall back to string parsing.
+  const hasTs = revs.some(r=>r.timestamp && r.timestamp>0);
+  if(hasTs) return [...revs].sort((a,b)=>(b.timestamp||0)-(a.timestamp||0));
+  return [...revs].sort((a,b)=>dateToNum(a.date)-dateToNum(b.date));
+}
+
+// ── Render ─────────────────────────────────────────────────────────────────
+
+function renderAll(){
+  const total=STORES.reduce((a,s)=>a+s.count,0);
+  const totalComments=STORES.reduce((a,s)=>a+s.reviews.length,0);
+  document.getElementById('sel-info').textContent=`${STORES.length} lojas · ${total.toLocaleString('pt-BR')} avaliações · ${totalComments} comentários`;
+
+  // Sort stores by their most recent review
+  const storesSorted=[...STORES].sort((a,b)=>{
+    const ar=sortedReviews(a.reviews)[0], br=sortedReviews(b.reviews)[0];
+    const at=ar?.timestamp||0, bt=br?.timestamp||0;
+    if(at&&bt)return bt-at;
+    return dateToNum(ar?.date)-dateToNum(br?.date);
+  });
+
+  return`<div class="all-grid">${storesSorted.map(s=>{
+    const color=ratingColor(s.rating), barW=((s.rating/5)*100).toFixed(0);
+    const revsHtml=sortedReviews(s.reviews).map(r=>`
+      <div class="rev-item">
+        <div class="rev-meta">
+          <span class="rev-date ${dateClass(r.date)}">${r.date||'—'}</span>
+          <span>${starsCircles(r.stars)}</span>
+          ${sentLabel(r.sentiment)}
+        </div>
+        <div class="rev-text">${r.text||'(sem comentário escrito)'}</div>
+      </div>`).join('');
+    return`<div class="store-card">
+      <div class="card-top" onclick="jumpTo('${s.id}')">
+        <div>
+          <div class="sname">${s.name}</div>
+          <div class="sloc">${s.location}</div>
+          <span class="tier-badge tier-${s.tier}">${s.tier}</span>
+        </div>
+        <div class="rating-block">
+          <div class="rnum" style="color:${color}">${(s.rating||0).toFixed(1)}</div>
+          <div class="rstars">${starsHtml(s.rating,12)}</div>
+          <div class="rcount">${(s.count||0).toLocaleString('pt-BR')} avaliações</div>
+        </div>
+      </div>
+      <div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:${barW}%;background:${color}"></div></div></div>
+      <div class="revs-in-card">${revsHtml}</div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function renderSingle(s){
+  const color=ratingColor(s.rating), barW=((s.rating/5)*100).toFixed(0);
+  document.getElementById('sel-info').textContent=`${(s.count||0).toLocaleString('pt-BR')} avaliações Google · ${s.reviews.length} comentários`;
+  const revsHtml=sortedReviews(s.reviews).map(r=>`
+    <div class="single-rev">
+      <div class="single-rev-meta">
+        <span class="rev-date ${dateClass(r.date)}" style="font-size:11px">${r.date||'—'}</span>
+        <span>${starsCircles(r.stars)}</span>
+        ${sentLabel(r.sentiment)}
+      </div>
+      <div class="single-rev-text">${r.text||'(sem comentário escrito)'}</div>
+    </div>`).join('');
+  return`<div class="single-wrap">
+    <div class="single-header">
+      <div style="flex:1">
+        <div class="single-title">${s.name}</div>
+        <div class="single-loc">${s.location}</div>
+        <span class="tier-badge tier-${s.tier}" style="margin-top:8px;display:inline-block">${s.tier}</span>
+        <div class="sbar-track"><div class="sbar-fill" style="width:${barW}%;background:${color}"></div></div>
+      </div>
+      <div class="single-r">
+        <div class="big" style="color:${color}">${(s.rating||0).toFixed(1)}</div>
+        <div class="stars">${starsHtml(s.rating,18)}</div>
+        <div class="count">${(s.count||0).toLocaleString('pt-BR')} avaliações</div>
+      </div>
+    </div>
+    <div class="revs-title">${s.reviews.length} comentários — mais recentes primeiro</div>
+    ${revsHtml}
+  </div>`;
+}
+
+function render(){
+  const val=document.getElementById('store-select').value;
+  document.getElementById('content').innerHTML=
+    val==='all' ? renderAll() : renderSingle(STORES.find(s=>s.id===val)||STORES[0]);
+}
+
+function jumpTo(id){
+  document.getElementById('store-select').value=id;
+  render();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ── Bootstrap — load data.json ─────────────────────────────────────────────
+
+async function init(){
+  try{
+    const resp = await fetch('data.json');
+    if(!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+
+    STORES = data.stores || [];
+
+    // Update header
+    const totalCount = STORES.reduce((a,s)=>a+(s.count||0),0);
+    const totalComments = STORES.reduce((a,s)=>a+s.reviews.length,0);
+    const avg = totalCount>0
+      ? (STORES.reduce((a,s)=>a+(s.rating||0)*(s.count||0),0)/totalCount).toFixed(2)
+      : '—';
+    document.getElementById('hdr-avg').textContent = avg;
+    document.getElementById('hdr-total').textContent = totalCount.toLocaleString('pt-BR');
+    document.getElementById('hdr-comments').textContent = totalComments;
+    document.getElementById('updated-at').textContent = data.updated_at || '—';
+
+    // Populate select
+    const sel=document.getElementById('store-select');
+    STORES.forEach(s=>{
+      const o=document.createElement('option');
+      o.value=s.id; o.textContent=`${s.name} — ${s.location}`;
+      sel.appendChild(o);
+    });
+
+    render();
+  } catch(err){
+    document.getElementById('content').innerHTML=
+      `<div class="loading" style="color:#E57373">
+        Erro ao carregar data.json<br>
+        <small style="color:var(--muted)">${err.message}</small>
+       </div>`;
+    console.error(err);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
